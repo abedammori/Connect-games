@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dots & Boxes Connect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --db-box-size: 40px;
+            --db-dot-size: 8px;
+            --db-line-thickness: 12px;
+        }
+
+        @media (max-width: 640px) {
+            :root {
+                --db-box-size: 30px;
+                --db-dot-size: 6px;
+                --db-line-thickness: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            :root {
+                --db-box-size: 24px;
+                --db-dot-size: 4px;
+                --db-line-thickness: 8px;
+            }
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .dot {
+            transition: all 0.2s ease;
+        }
+        .line {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .box-fill {
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+        @keyframes pulse-custom {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.7; transform: scale(1.05); }
+        }
+        @keyframes spin-slow {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes pop-in {
+          0% { transform: scale(0.8); opacity: 0; }
+          70% { transform: scale(1.1); }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes drop-in {
+          0% { transform: translateY(-100px); opacity: 0; }
+          60% { transform: translateY(10px); }
+          100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes atomic-orbit {
+          0% { transform: rotate(0deg) translateX(2px) rotate(0deg); }
+          100% { transform: rotate(360deg) translateX(2px) rotate(-360deg); }
+        }
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-2px); }
+          75% { transform: translateX(2px); }
+        }
+        @keyframes shockwave {
+          0% { transform: scale(0.5); opacity: 1; border-width: 4px; }
+          100% { transform: scale(3); opacity: 0; border-width: 0px; }
+        }
+        @keyframes critical-glow {
+          0%, 100% { box-shadow: 0 0 5px currentColor; filter: brightness(1); }
+          50% { box-shadow: 0 0 25px currentColor; filter: brightness(1.5); }
+        }
+        @keyframes target-glow {
+          0%, 100% { box-shadow: inset 0 0 10px rgba(244, 63, 94, 0.3); }
+          50% { box-shadow: inset 0 0 25px rgba(244, 63, 94, 0.6); }
+        }
+
+        /* Improved Directional Beam Animations - Slower and clearer */
+        @keyframes beam-up {
+          0% { height: 0; bottom: 50%; opacity: 0; }
+          20% { opacity: 1; }
+          50% { height: 120%; bottom: 50%; }
+          80% { opacity: 1; }
+          100% { height: 0; bottom: 170%; opacity: 0; }
+        }
+        @keyframes beam-down {
+          0% { height: 0; top: 50%; opacity: 0; }
+          20% { opacity: 1; }
+          50% { height: 120%; top: 50%; }
+          80% { opacity: 1; }
+          100% { height: 0; top: 170%; opacity: 0; }
+        }
+        @keyframes beam-left {
+          0% { width: 0; right: 50%; opacity: 0; }
+          20% { opacity: 1; }
+          50% { width: 120%; right: 50%; }
+          80% { opacity: 1; }
+          100% { width: 0; right: 170%; opacity: 0; }
+        }
+        @keyframes beam-right {
+          0% { width: 0; left: 50%; opacity: 0; }
+          20% { opacity: 1; }
+          50% { width: 120%; left: 50%; }
+          80% { opacity: 1; }
+          100% { width: 0; left: 170%; opacity: 0; }
+        }
+
+        /* Target hit animation - lights up the square */
+        @keyframes hit-glow {
+          0% { transform: scale(1); filter: brightness(1); box-shadow: inset 0 0 0px transparent; }
+          50% { transform: scale(1.08); filter: brightness(2); box-shadow: inset 0 0 20px white, 0 0 10px white; }
+          100% { transform: scale(1); filter: brightness(1); box-shadow: inset 0 0 0px transparent; }
+        }
+
+        .animate-pop { animation: pop-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .animate-drop { animation: drop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .animate-orbit { animation: atomic-orbit 2s linear infinite; }
+        .animate-shake { animation: shake 0.2s ease-in-out infinite; }
+        .animate-shockwave { animation: shockwave 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) forwards; }
+        .animate-critical { animation: critical-glow 0.8s ease-in-out infinite; }
+        .animate-hit { animation: hit-glow 0.6s ease-out forwards; }
+        .animate-target-glow { animation: target-glow 1.5s ease-in-out infinite; }
+        
+        /* Laser beams */
+        .beam-u { position: absolute; width: 6px; left: calc(50% - 3px); animation: beam-up 0.8s cubic-bezier(0.45, 0, 0.55, 1) forwards; z-index: 30; filter: blur(1px) drop-shadow(0 0 5px white); }
+        .beam-d { position: absolute; width: 6px; left: calc(50% - 3px); animation: beam-down 0.8s cubic-bezier(0.45, 0, 0.55, 1) forwards; z-index: 30; filter: blur(1px) drop-shadow(0 0 5px white); }
+        .beam-l { position: absolute; height: 6px; top: calc(50% - 3px); animation: beam-left 0.8s cubic-bezier(0.45, 0, 0.55, 1) forwards; z-index: 30; filter: blur(1px) drop-shadow(0 0 5px white); }
+        .beam-r { position: absolute; height: 6px; top: calc(50% - 3px); animation: beam-right 0.8s cubic-bezier(0.45, 0, 0.55, 1) forwards; z-index: 30; filter: blur(1px) drop-shadow(0 0 5px white); }
+
+        .animate-pulse-custom {
+          animation: pulse-custom 2s infinite;
+        }
+        .animate-spin-slow {
+          animation: spin-slow 8s linear infinite;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        .game-transition {
+          transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Dots and Boxes Scaling logic */
+        .db-board-container {
+            display: grid;
+            gap: 0;
+            user-select: none;
+            margin: 0 auto;
+        }
+        .db-dot-cell {
+            width: var(--db-dot-size);
+            height: var(--db-dot-size);
+            margin: 1px;
+        }
+        .db-h-cell {
+            width: var(--db-box-size);
+            height: var(--db-line-thickness);
+        }
+        .db-v-cell {
+            width: var(--db-line-thickness);
+            height: var(--db-box-size);
+        }
+        .db-box-cell {
+            width: var(--db-box-size);
+            height: var(--db-box-size);
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "peerjs": "https://esm.sh/peerjs@1.5.4"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+</body>
+</html>
